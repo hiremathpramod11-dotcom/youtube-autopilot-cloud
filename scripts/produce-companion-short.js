@@ -312,9 +312,17 @@ async function generateGeminiAudio(text, outputPath, voiceName = 'Fenrir') {
 async function getYouTubeClient() {
   const tokenPath = path.join(__dirname, '..', 'config', 'tokens.json');
   const tokenData = JSON.parse(await fs.readFile(tokenPath, 'utf8'));
-  const creds = JSON.parse(await fs.readFile(path.join(__dirname, '..', 'config', 'credentials.json'), 'utf8'));
-  const auth = new google.auth.OAuth2(creds.youtube.client_id, creds.youtube.client_secret);
-  auth.setCredentials(tokenData.youtube || tokenData);
+  let creds = {};
+  try {
+    creds = JSON.parse(await fs.readFile(path.join(__dirname, '..', 'config', 'credentials.json'), 'utf8'));
+  } catch (_) {}
+  const tok = tokenData.youtube || tokenData || {};
+  const pickValid = (...vals) => vals.find(v => v && typeof v === 'string' && !v.startsWith('YOUR_'));
+  const clientId = pickValid(creds.youtube?.client_id, creds.installed?.client_id, creds.web?.client_id, creds.client_id, tok.client_id);
+  const clientSecret = pickValid(creds.youtube?.client_secret, creds.installed?.client_secret, creds.web?.client_secret, creds.client_secret, tok.client_secret);
+  const redirectUri = pickValid(creds.youtube?.redirect_uris?.[0], creds.installed?.redirect_uris?.[0], creds.web?.redirect_uris?.[0]) || 'http://127.0.0.1';
+  const auth = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+  auth.setCredentials(tok);
 
   auth.on('tokens', async (tokens) => {
     try {
