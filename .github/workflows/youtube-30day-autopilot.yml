@@ -61,26 +61,29 @@ jobs:
           PROMOTIONAL_STORE_URL: ${{ secrets.PROMOTIONAL_STORE_URL || 'https://latinas-plastic-manitoba-handling.trycloudflare.com/' }}
         run: node scripts/cloud-runner.js
 
-      - name: Commit and Push Calendar & Token Updates
+      - name: Commit and Push Calendar Updates (Secret-Safe)
         if: always()
+        continue-on-error: true
         run: |
           git config --global user.name "Kannadiga369-CloudBot"
           git config --global user.email "bot@kannadiga369.com"
-          git add data/30_day_calendar.json shadow-print/ || true
-          git add -f config/tokens.json 2>/dev/null || true
+          git rm --cached -f config/tokens.json config/credentials.json 2>/dev/null || true
+          git add data/30_day_calendar.json shadow-print/ 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "chore: updated YouTube cloud calendar & token state [skip ci]"
-            git pull --rebase origin main || git rebase --abort
-            git push origin main
+            git commit -m "chore: updated YouTube cloud calendar state [skip ci]"
+            git pull --rebase -X theirs origin main || (git rebase --abort && git pull origin main) || true
+            git push origin main || echo "[GIT NOTICE] Push skipped or already synced."
           fi
 
       - name: Keepalive Heartbeat
         if: always()
+        continue-on-error: true
         run: |
           mkdir -p .github
           echo "heartbeat: $(date -u)" > .github/heartbeat.txt
           git add .github/heartbeat.txt
           if ! git diff --staged --quiet; then
             git commit -m "chore: automated lifetime heartbeat [skip ci]" || true
+            git pull --rebase -X theirs origin main || (git rebase --abort && git pull origin main) || true
             git push origin main || true
           fi
