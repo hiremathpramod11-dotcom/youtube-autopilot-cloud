@@ -387,7 +387,37 @@ Return ONLY a valid JSON array of objects with this schema:
   return calendar;
 }
 
+function hasValidOAuthConfig() {
+  const tokenPath = path.join(__dirname, '..', 'config', 'tokens.json');
+  const credsPath = path.join(__dirname, '..', 'config', 'credentials.json');
+  if (!fsSync.existsSync(tokenPath)) return { ok: false, reason: 'missing config/tokens.json' };
+  try {
+    const tokenData = JSON.parse(fsSync.readFileSync(tokenPath, 'utf8'));
+    let creds = {};
+    if (fsSync.existsSync(credsPath)) {
+      creds = JSON.parse(fsSync.readFileSync(credsPath, 'utf8'));
+    }
+    const tok = tokenData.youtube || tokenData || {};
+    const pickValid = (...vals) => vals.find(v => v && typeof v === 'string' && !v.startsWith('YOUR_'));
+    const clientId = pickValid(creds.youtube?.client_id, creds.installed?.client_id, creds.web?.client_id, creds.client_id, tok.client_id);
+    const clientSecret = pickValid(creds.youtube?.client_secret, creds.installed?.client_secret, creds.web?.client_secret, creds.client_secret, tok.client_secret);
+    const refreshToken = pickValid(tok.refresh_token);
+    if (!clientId || !clientSecret) return { ok: false, reason: 'missing valid client_id/client_secret in YOUTUBE_CREDENTIALS_JSON' };
+    if (!refreshToken) return { ok: false, reason: 'missing valid refresh_token in YOUTUBE_TOKENS_JSON' };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, reason: `invalid OAuth JSON: ${e.message}` };
+  }
+}
+
 async function run() {
+  const oauthCheck = hasValidOAuthConfig();
+  if (!oauthCheck.ok) {
+    console.warn(`⚠️ Pre-flight OAuth check skipped batch cleanly: ${oauthCheck.reason}`);
+    console.warn('ℹ️ Action needed to resume uploads for P.Kannadiga: update YOUTUBE_CREDENTIALS_JSON / YOUTUBE_TOKENS_JSON in GitHub Secrets.');
+    return;
+  }
+
   const calendarPath = path.join(__dirname, '..', 'data', '30_day_calendar.json');
   if (!fsSync.existsSync(calendarPath)) {
     console.error('Calendar file not found:', calendarPath);
