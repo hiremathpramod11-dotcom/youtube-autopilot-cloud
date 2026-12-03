@@ -193,10 +193,10 @@ async function generateGeminiAudio(text, outputPath, voiceName = 'Fenrir') {
     const { execSync } = require('child_process');
     const pyCmd = process.platform === 'win32' ? 'python' : (fsSync.existsSync('/usr/bin/python3') ? 'python3' : 'python');
     try {
-      execSync(`${pyCmd} -m edge_tts --voice en-US-ChristopherNeural --file "${textFile}" --write-media "${outputPath}"`);
+      execSync(`${pyCmd} -m edge_tts --voice en-GB-RyanNeural --rate=-4% --pitch=-2Hz --file "${textFile}" --write-media "${outputPath}"`);
     } catch (e1) {
-      console.warn('Edge-TTS primary voice notice. Retrying with GuyNeural fallback...');
-      execSync(`${pyCmd} -m edge_tts --voice en-US-GuyNeural --file "${textFile}" --write-media "${outputPath}"`);
+      console.warn('Edge-TTS BBC RyanNeural voice notice. Retrying with ChristopherNeural fallback...');
+      execSync(`${pyCmd} -m edge_tts --voice en-US-ChristopherNeural --rate=-4% --pitch=-2Hz --file "${textFile}" --write-media "${outputPath}"`);
     }
     await fs.unlink(textFile).catch(() => {});
     console.log('✓ Neural Edge-TTS narration generated successfully!');
